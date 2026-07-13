@@ -127,7 +127,7 @@
             border-radius: 50%;
             width: 45px;
             height: 45px;
-            display: none;
+            display: none; /* Revealed dynamically after passcode entry */
             justify-content: center;
             align-items: center;
             cursor: pointer;
@@ -253,26 +253,24 @@
             overflow-y: auto;
         }
 
-        /* --- COLLAGE DESIGN: 3, 4 & 7, 8 CONFIGURED EXACTLY LIKE PIC 2 --- */
+        /* --- COLLAGE DESIGN --- */
         .collage-grid {
             display: grid;
-            grid-template-columns: repeat(4, 2fr);
+            grid-template-columns: repeat(4, 1fr);
             grid-auto-rows: minmax(115px, auto); 
             gap: 14px;
             margin: 20px 0;
         }
 
-        /* Large Feature blocks */
         .collage-img:nth-child(1) { grid-column: span 2; grid-row: span 2; }
         .collage-img:nth-child(5) { grid-column: span 2; grid-row: span 2; }
         
-        /* 2, 3, 4, 6, 7, and 8 now share the precise matching width constraints */
         .collage-img:nth-child(2) { grid-column: span 2; grid-row: span 1; }
-        .collage-img:nth-child(3) { grid-column: span 2; grid-row: span 2; } 
-        .collage-img:nth-child(4) { grid-column: span 2; grid-row: span 2; } 
-        .collage-img:nth-child(6) { grid-column: span 2; grid-row: span 2; }
-        .collage-img:nth-child(7) { grid-column: span 2; grid-row: span 2; } 
-        .collage-img:nth-child(8) { grid-column: span 2; grid-row: span 2; } 
+        .collage-img:nth-child(3) { grid-column: span 2; grid-row: span 1; } 
+        .collage-img:nth-child(4) { grid-column: span 2; grid-row: span 1; } 
+        .collage-img:nth-child(6) { grid-column: span 2; grid-row: span 1; }
+        .collage-img:nth-child(7) { grid-column: span 2; grid-row: span 1; } 
+        .collage-img:nth-child(8) { grid-column: span 2; grid-row: span 1; } 
 
         .collage-img {
             background-color: #ffe5ec;
@@ -322,10 +320,10 @@
 <body>
 
     <audio id="bgMusic" loop>
-        <source src="until-I-Found-you.mp3" type="audio/mpeg">
+        <source src="until-i-found-you.mp3" type="audio/mpeg">
     </audio>
 
-    <button id="musicToggleBtn" class="music-control" onclick="toggleMusic()">🎵</button>
+    <button id="musicToggleBtn" class="music-control" onclick="toggleMusic()">▶️</button>
 
     <div class="hearts-bg" id="heartsBg"></div>
 
@@ -414,23 +412,18 @@
             }
         }
 
-        // --- MUSIC CONTROLS ---
-        function playBackgroundMusic() {
-            bgMusic.play().catch(e => console.log("Audio target ready."));
-            musicToggleBtn.style.display = "flex";
-        }
-
+        // --- MUSIC LOGIC RUNNER ---
         function toggleMusic() {
             if (bgMusic.paused) {
-                bgMusic.play();
-                musicToggleBtn.innerText = "🎵";
+                bgMusic.play().then(() => {
+                    musicToggleBtn.innerText = "⏸️";
+                }).catch(err => console.log("Audio trigger failed:", err));
             } else {
                 bgMusic.pause();
-                musicToggleBtn.innerText = "🔇";
+                musicToggleBtn.innerText = "▶️";
             }
         }
 
-        // --- NAVIGATION ---
         function navigateTo(pageId) {
             document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
             document.getElementById(pageId).classList.add('active');
@@ -443,14 +436,18 @@
             if (input.toLowerCase() === CORRECT_PASSCODE.toLowerCase()) {
                 error.style.display = 'none';
                 triggerHeartBurst(event.clientX, event.clientY);
-                playBackgroundMusic();
+                
+                // Show the Play button so she can tap it to bypass mobile autoplay blocks
+                musicToggleBtn.style.display = "flex";
+                musicToggleBtn.innerText = "🎵";
+
                 setTimeout(() => { navigateTo('page2'); }, 400);
             } else {
                 error.style.display = 'block';
             }
         }
 
-        // --- BOX SURPRISE LAYER TRIGGER ---
+        // --- BOX SURPRISE LOGIC ---
         function openBox(boxNumber, event) {
             triggerHeartBurst(event.clientX, event.clientY);
 
@@ -458,7 +455,6 @@
             let contentHtml = '';
 
             if (boxNumber === 1) {
-                // BOX 1: BALANCED PHOTO COLLAGE
                 contentHtml = `
                     <div class="heart-icon">📸</div>
                     <h2 style="margin-top:10px;">Our Timeline of Love</h2>
@@ -475,7 +471,6 @@
                     </div>
                 `;
             } else if (boxNumber === 2) {
-                // BOX 2: ROMANTIC LETTER
                 contentHtml = `
                     <div class="heart-icon">✉️</div>
                     <h2 style="margin-top:15px;">A Letter to My Soulmate</h2>
@@ -490,8 +485,9 @@
                     </p>
                 `;
             } else if (boxNumber === 3) {
-                // BOX 3: VIDEO COMPONENT
+                // If a video plays, drop the background track down
                 bgMusic.pause();
+                musicToggleBtn.innerText = "🎵";
                 contentHtml = `
                     <div class="heart-icon">🎬</div>
                     <h2 style="margin-top:10px;">A Special Tape for You</h2>
@@ -518,9 +514,7 @@
                 activeVideo.pause();
             }
 
-            bgMusic.play();
-            musicToggleBtn.innerText = "🎵";
-            
+            // Keep track paused when leaving the video screen so it doesn't auto-startle her
             fsContainer.style.display = 'none';
             document.body.style.overflow = 'auto'; 
         }
